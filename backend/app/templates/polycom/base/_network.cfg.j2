@@ -1,0 +1,32 @@
+<!-- Network / NTP / QoS Configuration -->
+<QoS
+  qos.ip.rtp.dscp="{{ phone.qos_dscp | default(46) }}"
+  qos.ip.callControl.dscp="{{ config.get('sip_dscp', 26) }}"
+  qos.ethernet.rtp.userPriority="{{ config.get('rtp_8021p', '0') }}"
+  qos.ethernet.callControl.userPriority="{{ config.get('sip_8021p', '0') }}"
+  tcpIpApp.port.rtp.mediaPortRangeStart="{{ config.get('rtp_port_start', 10000) }}"
+  tcpIpApp.port.rtp.mediaPortRangeEnd="{{ config.get('rtp_port_end', 10999) }}"
+  nat.keepalive.interval="{{ config.get('nat_keepalive', 30) }}"
+/>
+<locale
+  lcl.datetime.time.24HourClock="{{ config.get('time_24hour', '0') }}"
+  lcl.datetime.date.format="{{ config.get('date_format', 'D,MDY') }}"
+  lcl.ml.lang="{{ config.get('phone_language', 'English_United_States') }}"
+/>
+<timezone
+  device.sntp.serverName="{{ config.get('ntp_server', 'pool.ntp.org') }}"
+  tcpIpApp.sntp.address="{{ config.get('ntp_server', 'pool.ntp.org') }}"
+  tcpIpApp.sntp.gmtOffset="{{ config.get('gmt_offset', '-18000') }}"
+  tcpIpApp.sntp.gmtOffset.overrideDHCP="{{ config.get('ntp_override_dhcp', '1') }}"
+  tcpIpApp.sntp.gmtOffsetcityID="{{ config.get('gmt_city_id', '16') }}"
+  tcpIpApp.sntp.daylightSavings.start.date="{{ config.get('dst_start', '10') }}"
+  tcpIpApp.sntp.daylightSavings.stop.date="{{ config.get('dst_stop', '5') }}"
+/>
+{% if phone.vlan_id %}
+<vlan
+  vlan.enable="1"
+  vlan.id="{{ phone.vlan_id }}"
+  vlan.priority="{{ config.get('vlan_priority', 5) }}"
+  vlan.pc.enable="{{ config.get('vlan_pc_enable', '0') }}"
+/>
+{% endif %}

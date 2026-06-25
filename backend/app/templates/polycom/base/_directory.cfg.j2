@@ -1,0 +1,23 @@
+{% if config.get('ldap_server') %}
+<!-- Corporate LDAP Directory -->
+<directory
+  dir.corp.address="{{ config.get('ldap_server') }}"
+  dir.corp.port="{{ config.get('ldap_port', '389') }}"
+  dir.corp.transport="{{ config.get('ldap_transport', 'TCP') }}"
+  dir.corp.scope="{{ config.get('ldap_scope', 'sub') }}"
+  dir.corp.baseDN="{{ config.get('ldap_base_dn', '') }}"
+{% if config.get('ldap_user') %}
+  dir.corp.user="{{ config.get('ldap_user') }}"
+  dir.corp.password="{{ config.get('ldap_password', '') }}"
+  dir.corp.persistentCredentials="1"
+{% endif %}
+{% if config.get('ldap_filter') %}
+  dir.corp.filterPrefix="{{ config.get('ldap_filter') }}"
+{% endif %}
+  dir.corp.pageSize="{{ config.get('ldap_page_size', '32') }}"
+  dir.corp.backGroundSync="{{ config.get('ldap_bg_sync', '1') }}"
+  dir.corp.backGroundSync.period="{{ config.get('ldap_sync_period', '3600') }}"
+  dir.local.contacts.maxNum="{{ config.get('local_contacts_max', '200') }}"
+  dir.local.readonly="{{ config.get('local_dir_readonly', '0') }}"
+/>
+{% endif %}

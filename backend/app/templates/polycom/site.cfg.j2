@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  OpenPolyConf Site Config — Tenant: {{ tenant.slug }}
+  Global settings shared by all phones in this tenant.
+  Phone-specific settings are in $PN.cfg; SIP transport is in sip.cfg.
+-->
+<APPLICATION>
+
+<!-- Provisioning server & polling -->
+<device
+  device.set="1"
+  device.baseProfile="{{ config.get('base_profile', 'Generic') }}"
+  device.baseProfile.set="1"
+  device.dhcp.dhcpVlanDiscUseOpt="{{ config.get('dhcp_vlan_disc', 'Fixed') }}"
+  device.dhcp.dhcpVlanDiscUseOpt.set="1"
+  device.prov.serverName="{{ boot_server }}"
+  device.prov.serverName.set="1"
+  device.prov.serverType="{{ config.get('prov_server_type', 'HTTP') }}"
+  device.prov.serverType.set="1"
+  device.prov.user="{{ config.get('prov_user', 'polycom') }}"
+  device.prov.user.set="1"
+  device.prov.password="{{ config.get('prov_password', 'polycom') }}"
+  device.prov.password.set="1"
+  device.prov.redunAttemptLimit="{{ config.get('prov_redun_limit', 10) }}"
+  device.prov.redunAttemptLimit.set="1"
+  device.prov.redunInterAttemptDelay="{{ config.get('prov_redun_delay', 150) }}"
+  device.prov.redunInterAttemptDelay.set="1"
+  device.prov.tagSerialNo="{{ config.get('prov_tag_serial', '1') }}"
+  device.prov.tagSerialNo.set="1"
+{% if acs_url %}
+  device.tr069.acs.url="{{ acs_url }}"
+  device.tr069.acs.username="{{ acs_username }}"
+  device.tr069.acs.password="{{ acs_password }}"
+  device.tr069.periodicInform.enabled="{{ config.get('tr069_periodic_inform', '1') }}"
+  device.tr069.periodicInform.interval="{{ config.get('tr069_inform_interval', 3600) }}"
+{% endif %}
+/>
+
+<!-- Provisioning polling interval -->
+<prov
+  prov.polling.enabled="{{ config.get('prov_polling', '1') }}"
+  prov.polling.period="{{ config.get('prov_polling_period', 3600) }}"
+{% if config.get('prov_polling_time') %}
+  prov.polling.time="{{ config.get('prov_polling_time') }}"
+{% endif %}
+/>
+
+<!-- NTP / Timezone -->
+<timezone
+  device.sntp.serverName="{{ config.get('ntp_server', 'pool.ntp.org') }}"
+  tcpIpApp.sntp.address="{{ config.get('ntp_server', 'pool.ntp.org') }}"
+  tcpIpApp.sntp.gmtOffset="{{ config.get('gmt_offset', '-18000') }}"
+  tcpIpApp.sntp.gmtOffset.overrideDHCP="{{ config.get('ntp_override_dhcp', '1') }}"
+  tcpIpApp.sntp.gmtOffsetcityID="{{ config.get('gmt_city_id', '16') }}"
+  tcpIpApp.sntp.daylightSavings.start.date="{{ config.get('dst_start', '10') }}"
+  tcpIpApp.sntp.daylightSavings.stop.date="{{ config.get('dst_stop', '5') }}"
+/>
+
+<!-- QoS -->
+<QoS
+  qos.ip.rtp.dscp="{{ config.get('rtp_dscp', 46) }}"
+  qos.ip.callControl.dscp="{{ config.get('sip_dscp', 26) }}"
+  qos.ethernet.rtp.userPriority="{{ config.get('rtp_8021p', '0') }}"
+  qos.ethernet.callControl.userPriority="{{ config.get('sip_8021p', '0') }}"
+  tcpIpApp.port.rtp.mediaPortRangeStart="{{ config.get('rtp_port_start', 10000) }}"
+  nat.keepalive.interval="{{ config.get('nat_keepalive', 30) }}"
+/>
+
+<!-- Call features -->
+<feature
+  feature.presence.enabled="{{ config.get('presence_enable', '1') }}"
+  feature.groupCallPickup.enabled="{{ config.get('group_pickup', '1') }}"
+  feature.enhancedFeatureKeys.enabled="{{ config.get('efk_enabled', '1') }}"
+  feature.forward.enable="{{ config.get('forward_enable', '1') }}"
+  feature.doNotDisturb.enable="{{ config.get('dnd_enable', '1') }}"
+  feature.urlDialing.enabled="{{ config.get('url_dialing', '0') }}"
+  feature.autoAnswer.enabled="{{ config.get('auto_answer', '0') }}"
+  feature.messageWaiting.enabled="{{ config.get('mwi_enable', '1') }}"
+  call.defaultTransferType="{{ config.get('default_transfer', 'Blind') }}"
+  attendant.behaviors.display.remoteCallerID.normal="{{ config.get('blf_show_callerid', '0') }}"
+  attendant.behaviors.display.remoteCallerID.automata="{{ config.get('blf_show_callerid_automata', '0') }}"
+  attendant.behaviors.display.spontaneousCallAppearances.normal="{{ config.get('blf_show_spontaneous', '0') }}"
+  powerSaving.enable="{{ config.get('power_saving', '1') }}"
+  up.headsetMode="{{ config.get('headset_mode', '1') }}"
+  up.OffHookLineView.enabled="{{ config.get('offhook_lineview', '1') }}"
+  up.oneTouchVoiceMail="{{ config.get('one_touch_vm', '1') }}"
+  up.warningLevel="{{ config.get('warning_level', '2') }}"
+  up.UseDirectoryNames="{{ config.get('use_directory', '1') }}"
+/>
+
+</APPLICATION>

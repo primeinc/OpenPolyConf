@@ -1,0 +1,22 @@
+{% if config.get('ptt_enable', '0') == '1' %}
+<!-- Push-to-Talk / Group Paging -->
+<ptt
+  ptt.pttMode.enable="1"
+  ptt.address="{{ config.get('ptt_address', '224.0.1.116') }}"
+  ptt.port="{{ config.get('ptt_port', '5001') }}"
+  ptt.codec="{{ config.get('ptt_codec', 'G.722') }}"
+  ptt.defaultChannel="{{ config.get('ptt_default_channel', '1') }}"
+  ptt.emergencyChannel="{{ config.get('ptt_emergency_channel', '25') }}"
+  ptt.allowOffHookPages="{{ config.get('ptt_allow_offhook', '0') }}"
+  ptt.callWaiting.enable="{{ config.get('ptt_call_waiting', '0') }}"
+{% if config.get('ptt_display_name') %}
+  ptt.displayName="{{ config.get('ptt_display_name') }}"
+{% endif %}
+{% for ch in range(1, (config.get('ptt_channels', 1) | int) + 1) %}
+  ptt.channel.{{ ch }}.available="1"
+  ptt.channel.{{ ch }}.subscribed="1"
+  ptt.channel.{{ ch }}.allowTransmit="1"
+  ptt.channel.{{ ch }}.allowReceive="1"
+{% endfor %}
+/>
+{% endif %}

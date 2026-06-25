@@ -1,0 +1,85 @@
+<!-- SIP Registration and Protocol (firmware 5.9.x) -->
+{%- set transport_map = {'UDP': 'UDPOnly', 'TCP': 'TCPOnly', 'TLS': 'TLS', 'UDPONLY': 'UDPOnly', 'TCPONLY': 'TCPOnly'} %}
+{%- set sip_transport = transport_map.get((phone.sip_transport or 'UDP') | upper, 'UDPOnly') %}
+{%- set sip_server = (phone.sip_registrar or phone.sip_proxy or phone.sip_domain) or '' %}
+{%- set sip_domain = (phone.sip_domain or phone.sip_registrar or phone.sip_proxy) or '' %}
+{%- set outbound_proxy = config.get('outbound_proxy') or '' %}
+<SIP
+{%- if sip_server %}
+  voIpProt.server.1.address="{{ sip_server }}"
+  voIpProt.server.2.address="{{ sip_server }}"
+{%- endif %}
+  voIpProt.server.1.port="{{ phone.sip_port | default(5060) }}"
+  voIpProt.server.2.port="{{ phone.sip_port | default(5060) }}"
+  voIpProt.server.1.transport="{{ sip_transport }}"
+  voIpProt.server.2.transport="{{ sip_transport }}"
+  voIpProt.server.1.failOver.failBack.timeout="{{ config.get('failover_timeout', 120) }}"
+  voIpProt.server.2.failOver.failBack.timeout="{{ config.get('failover_timeout', 120) }}"
+  voIpProt.server.1.failOver.reRegisterOn="{{ config.get('failover_reregister', '1') }}"
+  voIpProt.server.2.failOver.reRegisterOn="{{ config.get('failover_reregister', '1') }}"
+  voIpProt.server.2.register="0"
+{%- if outbound_proxy %}
+  voIpProt.SIP.outboundProxy.address="{{ outbound_proxy }}"
+  voIpProt.SIP.outboundProxy.port="{{ config.get('outbound_proxy_port', 5060) }}"
+  voIpProt.SIP.outboundProxy.transport="{{ sip_transport }}"
+{%- endif %}
+  voIpProt.SIP.specialEvent.checkSync.alwaysReboot="1"
+  voIpProt.SIP.useRFC2543hold="{{ config.get('rfc2543_hold', '1') }}"
+  voIpProt.SIP.alertInfo.2.class="autoAnswer"
+  voIpProt.SIP.alertInfo.2.value="answer"
+  voIpProt.SIP.requestValidation.1.method="source"
+  voIpProt.SIP.requestValidation.1.request="INVITE"
+  reg.1.address="{{ phone.sip_user }}{% if sip_domain %}@{{ sip_domain }}{% endif %}"
+  reg.1.auth.userId="{{ phone.sip_user }}"
+  reg.1.auth.password="{{ sip_password }}"
+  reg.1.auth.loginCredentialType="usernameAndPassword"
+  reg.1.label="{{ phone.display_name or phone.extension or phone.sip_user }}"
+  reg.1.displayName="{{ phone.display_name or phone.extension or phone.sip_user }}"
+  reg.1.ringType="{{ config.get('ring_type', '2') }}"
+  reg.1.srtp.enable="0"
+  reg.1.callsPerLineKey="{{ config.get('calls_per_line_key', '4') }}"
+{%- if sip_server %}
+  reg.1.server.1.address="{{ sip_server }}"
+  reg.1.server.2.address="{{ sip_server }}"
+{%- endif %}
+  reg.1.server.1.port="{{ phone.sip_port | default(5060) }}"
+  reg.1.server.2.port="{{ phone.sip_port | default(5060) }}"
+  reg.1.server.1.transport="{{ sip_transport }}"
+  reg.1.server.2.transport="{{ sip_transport }}"
+  reg.1.server.1.expires="{{ config.get('reg_expires', 120) }}"
+  reg.1.server.2.expires="{{ config.get('reg_expires', 120) }}"
+  reg.1.server.2.register="0"
+  msg.mwi.1.callBack="{{ config.get('voicemail_number', '*98') }}"
+  msg.mwi.1.callBackMode="contact"
+{%- if sip_domain %}
+  msg.mwi.1.subscribe="{{ sip_domain }}"
+{%- endif %}
+  call.callsPerLineKey="{{ config.get('calls_per_line_key', '4') }}"
+  call.callWaiting.enable="{{ config.get('call_waiting', '1') }}"
+  call.callWaiting.ring="{{ config.get('call_waiting_ring', 'beep') }}"
+  call.rejectBusyOnDnd="{{ config.get('reject_busy_dnd', '1') }}"
+  call.donotdisturb.perReg="{{ config.get('dnd_per_reg', '0') }}"
+  call.hold.localReminder.enabled="{{ config.get('hold_reminder', '0') }}"
+  call.hold.localReminder.period="{{ config.get('hold_reminder_period', '60') }}"
+  call.hold.localReminder.startDelay="{{ config.get('hold_reminder_delay', '90') }}"
+{%- if config.get('park_string') %}
+  call.parkedCallString="{{ config.get('park_string') }}"
+{%- endif %}
+{%- if config.get('park_retrieve_string') %}
+  call.parkedCallRetrieveString="{{ config.get('park_retrieve_string') }}"
+  call.parkedCallRetrieveMethod="{{ config.get('park_retrieve_method', 'manual') }}"
+{%- endif %}
+{%- if config.get('lcr_string') %}
+  call.lastCallReturnString="{{ config.get('lcr_string') }}"
+{%- endif %}
+  voIpProt.SIP.serverFeatureControl.dnd="{{ config.get('server_dnd', '0') }}"
+  voIpProt.SIP.serverFeatureControl.localProcessing.dnd="{{ config.get('server_dnd_local', '1') }}"
+  voIpProt.SIP.serverFeatureControl.cf="{{ config.get('server_cf', '0') }}"
+  voIpProt.SIP.serverFeatureControl.localProcessing.cf="{{ config.get('server_cf_local', '1') }}"
+{%- if config.get('moh_uri') %}
+  voIpProt.SIP.musicOnHold.uri="{{ config.get('moh_uri') }}"
+{%- endif %}
+  tone.dtmf.rfc2833Control="{{ config.get('dtmf_rfc2833', '1') }}"
+  tone.dtmf.rfc2833Payload="{{ config.get('dtmf_payload', '101') }}"
+  tone.dtmf.viaRtp="{{ config.get('dtmf_via_rtp', '0') }}"
+/>

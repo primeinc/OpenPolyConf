@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  OpenPolyConf Master Bootstrap — Tenant: {{ tenant.slug }}
+  Generated: {{ timestamp }}
+
+  APP_FILE_PATH: the main firmware .ld image from the assigned firmware package.
+  CONFIG_FILES: loaded in order; later files override earlier ones.
+    site.cfg  — global: NTP, provisioning, features, TR-069
+    sip.cfg   — global: SIP transport, codecs
+    $PN.cfg   — per-phone: SIP credentials, BLF, speed dials
+-->
+<APPLICATION
+  APP_FILE_PATH=""
+  CONFIG_FILES="site.cfg,sip.cfg,$PN.cfg"
+  MISC_FILES=""
+  LOG_FILE_DIRECTORY=""
+  OVERRIDES_DIRECTORY=""
+  CONTACTS_DIRECTORY=""
+  LICENSE_DIRECTORY=""
+/>

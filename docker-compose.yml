@@ -1,0 +1,226 @@
+version: "3.9"
+
+# =============================================================================
+# OpenPolyConf — Docker Compose
+# All persistent data stored under ./data/ (bind mounts, no named volumes)
+# Only nginx and GenieACS CWMP expose external ports.
+#
+# Required: run `make setup` (or `./scripts/setup.sh`) before first `make up`.
+# This generates .env with APP_HOST and all secrets pre-filled.
+# =============================================================================
+
+networks:
+  openpolyconf_net:
+    driver: bridge
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 16
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks:
+      - openpolyconf_net
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-openpolyconf}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-openpolyconf}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-openpolyconf} -d ${POSTGRES_DB:-openpolyconf}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # MongoDB 7 (GenieACS only)
+  # ---------------------------------------------------------------------------
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    networks:
+      - openpolyconf_net
+    volumes:
+      - ./data/mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # GenieACS CWMP (TR-069 server — phones connect here on port 7547)
+  # ---------------------------------------------------------------------------
+  genieacs-cwmp:
+    image: drumsergio/genieacs:1.2.13
+    command: /opt/genieacs/dist/bin/genieacs-cwmp
+    restart: unless-stopped
+    ports:
+      - "7547:7547"
+    networks:
+      - openpolyconf_net
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      GENIEACS_MONGODB_CONNECTION_URL: mongodb://mongo:27017/genieacs
+      GENIEACS_EXT_DIR: /opt/genieacs/ext
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+      # Phones download firmware from this public URL (routed through nginx on port 80)
+      GENIEACS_FS_URL_PREFIX: "http://${APP_HOST}/genieacs-fs/"
+      GENIEACS_DEBUG: "true"
+      GENIEACS_DEBUG_FILE: "/tmp/genieacs-debug.yaml"
+    volumes:
+      - ./genieacs/config:/opt/genieacs/config
+      - ./genieacs/ext:/opt/genieacs/ext
+
+  # ---------------------------------------------------------------------------
+  # GenieACS NBI (Northbound Interface — REST API used by backend)
+  # ---------------------------------------------------------------------------
+  genieacs-nbi:
+    image: drumsergio/genieacs:1.2.13
+    command: /opt/genieacs/dist/bin/genieacs-nbi
+    restart: unless-stopped
+    networks:
+      - openpolyconf_net
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      GENIEACS_MONGODB_CONNECTION_URL: mongodb://mongo:27017/genieacs
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+
+  # ---------------------------------------------------------------------------
+  # GenieACS seed — one-shot container that replaces the manual init wizard.
+  # Polls the NBI until ready, then creates provisions/presets/admin user.
+  # Runs once and exits; does nothing if already seeded.
+  # ---------------------------------------------------------------------------
+  genieacs-init:
+    image: python:3.12-slim
+    restart: "no"
+    networks:
+      - openpolyconf_net
+    depends_on:
+      - genieacs-nbi
+    volumes:
+      - ./scripts:/scripts:ro
+    command: python3 /scripts/seed_genieacs.py
+    environment:
+      GENIEACS_NBI_URL: http://genieacs-nbi:7557
+      GENIEACS_ADMIN_PASSWORD: ${GENIEACS_ADMIN_PASSWORD:-admin}
+
+  # ---------------------------------------------------------------------------
+  # GenieACS FS (File Server — serves firmware to phones via TR-069 Download)
+  # Shares ./data/firmware with backend
+  # ---------------------------------------------------------------------------
+  genieacs-fs:
+    image: drumsergio/genieacs:1.2.13
+    command: /opt/genieacs/dist/bin/genieacs-fs
+    restart: unless-stopped
+    networks:
+      - openpolyconf_net
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      GENIEACS_MONGODB_CONNECTION_URL: mongodb://mongo:27017/genieacs
+      GENIEACS_FILES_PATH: /app/data/firmware
+      # Public URL at which this file server is reachable (via nginx)
+      GENIEACS_FS_URL: "http://${APP_HOST}/genieacs-fs"
+    volumes:
+      - ./data/firmware:/app/data/firmware:ro
+
+  # ---------------------------------------------------------------------------
+  # GenieACS UI
+  # ---------------------------------------------------------------------------
+  genieacs-ui:
+    image: drumsergio/genieacs:1.2.13
+    command: /opt/genieacs/dist/bin/genieacs-ui
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    networks:
+      - openpolyconf_net
+    depends_on:
+      - genieacs-nbi
+    volumes:
+      - ./genieacs/config:/opt/genieacs/config
+    environment:
+      GENIEACS_MONGODB_CONNECTION_URL: mongodb://mongo:27017/genieacs
+      GENIEACS_UI_JWT_SECRET: ${UI_JWT_SECRET}
+
+  # ---------------------------------------------------------------------------
+  # Backend (FastAPI)
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+      - openpolyconf_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    volumes:
+      - ./data/firmware:/app/data/firmware
+      - ./data/backups:/app/data/backups
+      - ./backend/app/templates:/app/app/templates
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Frontend (React/Vite — built, served by nginx inside this container)
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    networks:
+      - openpolyconf_net
+
+  # ---------------------------------------------------------------------------
+  # NGINX (reverse proxy — processes nginx.conf.template with APP_HOST at start)
+  # ---------------------------------------------------------------------------
+  nginx:
+    image: nginx:1.25-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - openpolyconf_net
+    depends_on:
+      - backend
+      - frontend
+    environment:
+      APP_HOST: ${APP_HOST}
+    command: >-
+      /bin/sh -c
+      "apk add --no-cache openssl -q 2>/dev/null;
+      envsubst '$$APP_HOST' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf;
+      CERT=/etc/letsencrypt/live/$$APP_HOST/fullchain.pem;
+      if [ ! -f $$CERT ]; then
+        mkdir -p /etc/letsencrypt/live/$$APP_HOST &&
+        openssl req -x509 -nodes -days 3650 -newkey rsa:2048 -keyout /etc/letsencrypt/live/$$APP_HOST/privkey.pem -out /etc/letsencrypt/live/$$APP_HOST/fullchain.pem -subj /CN=$$APP_HOST 2>/dev/null &&
+        echo Self-signed cert generated for $$APP_HOST;
+      fi;
+      exec nginx -g 'daemon off;'"
+    volumes:
+      - ./nginx/nginx.conf.template:/etc/nginx/nginx.conf.template:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/ssl:/etc/letsencrypt
+      - ./data/certbot/www:/var/www/certbot:ro
+      - ./data/genieacs/logs:/var/log/nginx/genieacs:ro

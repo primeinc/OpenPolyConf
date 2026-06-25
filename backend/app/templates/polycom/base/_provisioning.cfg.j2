@@ -1,0 +1,51 @@
+<!-- Provisioning polling (prov.polling.* are valid PHONE_CONFIG params) -->
+<prov
+  prov.polling.enabled="{{ config.get('prov_polling', '1') }}"
+  prov.polling.period="{{ config.get('prov_polling_period', 3600) }}"
+{% if config.get('prov_polling_time') %}
+  prov.polling.time="{{ config.get('prov_polling_time') }}"
+{% endif %}
+/>
+<!-- Device-layer settings (device.* must be in a <device> element) -->
+<device
+  device.set="1"
+  device.baseProfile="{{ config.get('base_profile', 'Generic') }}"
+  device.baseProfile.set="1"
+  device.dhcp.dhcpVlanDiscUseOpt="{{ config.get('dhcp_vlan_disc', 'Fixed') }}"
+  device.dhcp.dhcpVlanDiscUseOpt.set="1"
+  device.prov.serverName="{{ boot_server }}"
+  device.prov.serverName.set="1"
+  device.prov.serverType="{{ config.get('prov_server_type', 'HTTP') }}"
+  device.prov.serverType.set="1"
+  device.prov.user="{{ config.get('prov_user', 'polycom') }}"
+  device.prov.user.set="1"
+  device.prov.password="{{ config.get('prov_password', 'polycom') }}"
+  device.prov.password.set="1"
+  device.prov.redunAttemptLimit="{{ config.get('prov_redun_limit', 10) }}"
+  device.prov.redunAttemptLimit.set="1"
+  device.prov.redunInterAttemptDelay="{{ config.get('prov_redun_delay', 150) }}"
+  device.prov.redunInterAttemptDelay.set="1"
+  device.prov.tagSerialNo="{{ config.get('prov_tag_serial', '1') }}"
+  device.prov.tagSerialNo.set="1"
+{% if acs_url %}
+  device.feature.tr069.enabled="1"
+  device.feature.tr069.enabled.set="1"
+  device.tr069.acs.url="{{ acs_url }}"
+  device.tr069.acs.username="{{ acs_username }}"
+  device.tr069.acs.password="{{ acs_password }}"
+  device.tr069.cpe.username="{{ config.get('tr069_cpe_username', 'PlcmSpip') }}"
+  device.tr069.cpe.password="{{ config.get('tr069_cpe_password', '') }}"
+  device.tr069.periodicInform.enabled="{{ config.get('tr069_periodic_inform', '1') }}"
+  device.tr069.periodicInform.interval="{{ config.get('tr069_inform_interval', 3600) }}"
+  device.tr069.upgradesManaged.enabled="{{ config.get('tr069_upgrades_managed', '0') }}"
+{% endif %}
+/>
+{% if tenant.firmware_package %}
+<!-- Firmware upgrade: phone checks sip.ver here, then reads 000000000000.cfg for model firmware filename -->
+<softwareUpgrade
+  softwareUpgrade.enabled="1"
+  softwareUpgrade.serverAddress="{{ boot_server }}"
+  softwareUpgrade.username="{{ config.get('prov_user', 'polycom') }}"
+  softwareUpgrade.password="{{ config.get('prov_password', 'polycom') }}"
+/>
+{% endif %}

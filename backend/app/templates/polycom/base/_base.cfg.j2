@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  OpenPolyConf Generated Configuration
+  Phone: {{ phone.mac_address }}
+  Model: {{ phone.model }}
+  Tenant: {{ tenant.slug }}
+  Revision: {{ revision }}
+  Generated: {{ timestamp }}
+  DO NOT EDIT MANUALLY - managed by OpenPolyConf
+-->
+<PHONE_CONFIG>
+
+{% include 'base/_sip.cfg.j2' %}
+
+{% include 'base/_audio.cfg.j2' %}
+
+{% include 'base/_network.cfg.j2' %}
+
+{% include 'base/_security.cfg.j2' %}
+
+{% include 'base/_features.cfg.j2' %}
+
+{% include 'base/_directory.cfg.j2' %}
+
+{% include 'base/_paging.cfg.j2' %}
+
+{% include 'base/_provisioning.cfg.j2' %}
+
+{% block model_specific %}{% endblock %}
+
+{% block blf_keys %}
+{% if blf %}
+<!-- BLF subscriptions + physical key assignment (attendant.resourceList at web layer
+     priority is sufficient to assign physical buttons on VVX 5.9.x) -->
+<attendant
+{% for entry in blf %}
+  attendant.resourceList.{{ loop.index }}.address="{{ entry.target_uri }}"
+  attendant.resourceList.{{ loop.index }}.label="{{ entry.label or entry.target_uri }}"
+  attendant.resourceList.{{ loop.index }}.type="{{ entry.blf_type | default('normal') }}"
+{% endfor %}
+/>
+{% endif %}
+{% endblock %}
+
+{% block speed_dials %}
+{% if speed_dials %}
+<!-- Speed Dials -->
+{% for sd in speed_dials %}
+<sd
+  sd.{{ loop.index }}.label="{{ sd.label or sd.number }}"
+  sd.{{ loop.index }}.bdAddress="{{ sd.number }}"
+/>
+{% endfor %}
+{% endif %}
+{% endblock %}
+
+</PHONE_CONFIG>

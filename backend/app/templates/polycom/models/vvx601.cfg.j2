@@ -1,0 +1,10 @@
+{% extends "mac.cfg.j2" %}
+{% block model_specific %}
+<VVX601
+  device.set="1"
+  usb.enable="{{ config.get('usb_enabled', '1') }}"
+  device.screenBrightness="{{ config.get('screen_brightness', '60') }}"
+  dialplan.digitmap="{{ config.get('dialplan', 'x.T') }}"
+  dialplan.digitmap.timeOut="{{ config.get('dialplan_timeout', 3) }}"
+/>
+{% endblock %}

@@ -1,0 +1,28 @@
+<!-- Audio / Codec Configuration (firmware 5.9.x / 6.4.0 names) -->
+<!-- Codec pref: 1=highest priority, 0=disabled -->
+<voice
+  voice.codecPref.G711_Mu="{{ config.get('codec_g711u', 1) }}"
+  voice.codecPref.G711_A="{{ config.get('codec_g711a', 2) }}"
+  voice.codecPref.G722="{{ config.get('codec_g722', 0) }}"
+  voice.codecPref.G7221.32kbps="{{ config.get('codec_g7221_32', 0) }}"
+  voice.codecPref.G7221_C.48kbps="{{ config.get('codec_g7221c_48', 0) }}"
+  voice.codecPref.G729_AB="{{ config.get('codec_g729', 0) }}"
+  voice.codecPref.Siren14.48kbps="{{ config.get('codec_siren14', 0) }}"
+  voice.codecPref.Siren22.64kbps="{{ config.get('codec_siren22', 0) }}"
+  voice.codecPref.G719.32kbps="{{ config.get('codec_g719_32', 0) }}"
+  voice.codecPref.G719.48kbps="{{ config.get('codec_g719_48', 0) }}"
+  voice.codecPref.G719.64kbps="{{ config.get('codec_g719_64', 0) }}"
+  voice.codecPref.iLBC.13_33kbps="{{ config.get('codec_ilbc_13', 0) }}"
+  voice.codecPref.iLBC.15_2kbps="{{ config.get('codec_ilbc_15', 0) }}"
+  voice.codecPref.Siren7.16kbps="{{ config.get('codec_siren7_16', 0) }}"
+  voice.codecPref.Siren7.24kbps="{{ config.get('codec_siren7_24', 0) }}"
+  voice.codecPref.Siren7.32kbps="{{ config.get('codec_siren7_32', 0) }}"
+  voice.codecPref.SILK.8ksps="{{ config.get('codec_silk_8', 0) }}"
+  voice.codecPref.SILK.12ksps="{{ config.get('codec_silk_12', 0) }}"
+  voice.codecPref.SILK.16ksps="{{ config.get('codec_silk_16', 0) }}"
+  voice.codecPref.SILK.24ksps="{{ config.get('codec_silk_24', 0) }}"
+  voice.volume.persist.handset="1"
+  voice.volume.persist.headset="1"
+  voice.volume.persist.bluetooth.headset="1"
+  voice.volume.persist.usbHeadset="1"
+/>

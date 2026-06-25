@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  OpenPolyConf Per-Device Config
+  Phone: {{ phone.mac_address }}  Model: {{ phone.model }}
+  Tenant: {{ tenant.slug }}  Revision: {{ revision }}
+
+  Contains ONLY phone-specific settings.
+  Global settings: site.cfg (provisioning, NTP, features)
+  SIP transport/codecs: sip.cfg
+-->
+{%- set sip_server = (phone.sip_registrar or phone.sip_proxy or phone.sip_domain or config.get('default_registrar')) or '' %}
+{%- set sip_domain = (phone.sip_domain or phone.sip_registrar or phone.sip_proxy or config.get('default_registrar')) or '' %}
+{%- set transport_map = {'UDP': 'UDPOnly', 'TCP': 'TCPOnly', 'TLS': 'TLS', 'UDPONLY': 'UDPOnly', 'TCPONLY': 'TCPOnly'} %}
+{%- set sip_transport = transport_map.get((phone.sip_transport or tenant.default_transport or 'UDP') | upper, 'UDPOnly') %}
+<APPLICATION>
+
+{% include "base/_provisioning.cfg.j2" %}
+
+<!-- SIP registration — phone-specific credentials -->
+<SIP
+{%- if sip_server %}
+  voIpProt.server.1.address="{{ sip_server }}"
+  voIpProt.server.2.address="{{ sip_server }}"
+{%- endif %}
+  voIpProt.server.1.port="{{ phone.sip_port | default(5060) }}"
+  voIpProt.server.2.port="{{ phone.sip_port | default(5060) }}"
+  reg.1.address="{{ phone.sip_user }}{% if sip_domain %}@{{ sip_domain }}{% endif %}"
+  reg.1.auth.userId="{{ phone.sip_user }}"
+  reg.1.auth.password="{{ sip_password }}"
+  reg.1.auth.loginCredentialType="usernameAndPassword"
+  reg.1.label="{{ phone.display_name or phone.extension or phone.sip_user }}"
+  reg.1.displayName="{{ phone.display_name or phone.extension or phone.sip_user }}"
+  reg.1.ringType="{{ config.get('ring_type', '2') }}"
+  reg.1.srtp.enable="0"
+  reg.1.callsPerLineKey="{{ config.get('calls_per_line_key', '4') }}"
+{%- if sip_server %}
+  reg.1.server.1.address="{{ sip_server }}"
+  reg.1.server.2.address="{{ sip_server }}"
+{%- endif %}
+  reg.1.server.1.port="{{ phone.sip_port | default(5060) }}"
+  reg.1.server.2.port="{{ phone.sip_port | default(5060) }}"
+  reg.1.server.1.transport="{{ sip_transport }}"
+  reg.1.server.2.transport="{{ sip_transport }}"
+  reg.1.server.1.expires="{{ config.get('reg_expires', 120) }}"
+  reg.1.server.2.expires="{{ config.get('reg_expires', 120) }}"
+  reg.1.server.2.register="0"
+  msg.mwi.1.callBack="{{ config.get('voicemail_number', '*98') }}"
+  msg.mwi.1.callBackMode="contact"
+{%- if sip_domain %}
+  msg.mwi.1.subscribe="{{ sip_domain }}"
+{%- endif %}
+/>
+
+{% if phone.vlan_id %}
+<vlan
+  vlan.enable="1"
+  vlan.id="{{ phone.vlan_id }}"
+  vlan.priority="{{ config.get('vlan_priority', 5) }}"
+/>
+{% endif %}
+
+{% if blf %}
+<attendant
+{% for entry in blf %}
+  attendant.resourceList.{{ loop.index }}.address="{{ entry.target_uri }}"
+  attendant.resourceList.{{ loop.index }}.label="{{ entry.label or entry.target_uri }}"
+  attendant.resourceList.{{ loop.index }}.type="{{ entry.type | lower }}"
+{% endfor %}
+/>
+{% endif %}
+
+{% if speed_dials %}
+{% for sd in speed_dials %}
+<sd sd.{{ loop.index }}.label="{{ sd.label or sd.number }}" sd.{{ loop.index }}.bdAddress="{{ sd.number }}" />
+{% endfor %}
+{% endif %}
+
+{% include "base/_features.cfg.j2" %}
+
+{% block model_specific %}{% endblock %}
+
+</APPLICATION>

@@ -1,0 +1,85 @@
+<!-- Call Features Configuration -->
+<feature
+  feature.presence.enabled="{{ config.get('presence_enable', '1') }}"
+  feature.groupCallPickup.enabled="{{ config.get('group_pickup', '1') }}"
+  feature.enhancedFeatureKeys.enabled="{{ config.get('efk_enabled', '1') }}"
+  feature.forward.enable="{{ config.get('forward_enable', '1') }}"
+  feature.doNotDisturb.enable="{{ config.get('dnd_enable', '1') }}"
+  feature.urlDialing.enabled="{{ config.get('url_dialing', '0') }}"
+  feature.autoAnswer.enabled="{{ config.get('auto_answer', '0') }}"
+  feature.messageWaiting.enabled="{{ config.get('mwi_enable', '1') }}"
+  feature.voicemail.enabled="{{ config.get('voicemail_enable', '1') }}"
+  feature.persistentMute.enabled="{{ config.get('persistent_mute', '0') }}"
+  call.defaultTransferType="{{ config.get('default_transfer', 'Blind') }}"
+  attendant.behaviors.display.remoteCallerID.normal="{{ config.get('blf_show_callerid', '0') }}"
+  attendant.behaviors.display.remoteCallerID.automata="{{ config.get('blf_show_callerid_automata', '0') }}"
+  attendant.behaviors.display.spontaneousCallAppearances.normal="{{ config.get('blf_show_spontaneous', '0') }}"
+  pres.idleTimeout.officeHours.enabled="{{ config.get('pres_idle_office', '0') }}"
+  pres.idleTimeout.offHours.enabled="{{ config.get('pres_idle_offhours', '0') }}"
+  homeScreen.intercom.enable="{{ config.get('intercom_home', '0') }}"
+  powerSaving.enable="{{ config.get('power_saving', '1') }}"
+  up.headsetMode="{{ config.get('headset_mode', '1') }}"
+  up.OffHookLineView.enabled="{{ config.get('offhook_lineview', '1') }}"
+  up.oneTouchVoiceMail="{{ config.get('one_touch_vm', '1') }}"
+  up.warningLevel="{{ config.get('warning_level', '2') }}"
+  up.UseDirectoryNames="{{ config.get('use_directory', '1') }}"
+  up.mwiVisible="{{ config.get('mwi_visible', '1') }}"
+  mwi.backLight.disable="{{ config.get('mwi_backlight_disable', '0') }}"
+{% if config.get('cfwd_all') %}
+  divert.fwd.contact="{{ config.get('cfwd_all') }}"
+{% endif %}
+{% if config.get('cfwd_busy') %}
+  divert.busy.contact="{{ config.get('cfwd_busy') }}"
+{% endif %}
+{% if config.get('cfwd_na') %}
+  divert.noanswer.contact="{{ config.get('cfwd_na') }}"
+  divert.noanswer.timeout="{{ config.get('cfwd_na_timeout', 20) }}"
+{% endif %}
+/>
+{% set sk_onhook  = soft_keys | selectattr('enabled') | selectattr('phone_state', 'equalto', 'onhook')  | list %}
+{% set sk_offhook = soft_keys | selectattr('enabled') | selectattr('phone_state', 'equalto', 'offhook') | list %}
+{% set sk_incall  = soft_keys | selectattr('enabled') | selectattr('phone_state', 'equalto', 'incall')  | list %}
+{% set all_sk = sk_onhook + sk_offhook + sk_incall %}
+{% if all_sk %}
+<!-- Softkeys — per-state using softkey.N.use.* (EFK macros require feature.enhancedFeatureKeys.enabled=1 above) -->
+<!-- Only explicitly-configured slots are emitted; phone keeps its built-in defaults for all other slots -->
+<softkey
+{% set ns = namespace(i=1) %}
+{% for sk in sk_onhook %}
+  softkey.{{ ns.i }}.label="{{ sk.label }}"
+  softkey.{{ ns.i }}.action="{{ sk.action }}"
+  softkey.{{ ns.i }}.enable="1"
+  softkey.{{ ns.i }}.use.idle="1"
+  softkey.{{ ns.i }}.use.active="0"
+  softkey.{{ ns.i }}.use.dialtone="0"
+  softkey.{{ ns.i }}.use.hold="0"
+  softkey.{{ ns.i }}.use.alerting="0"
+  softkey.{{ ns.i }}.use.proceeding="0"
+{% set ns.i = ns.i + 1 %}
+{% endfor %}
+{% for sk in sk_offhook %}
+  softkey.{{ ns.i }}.label="{{ sk.label }}"
+  softkey.{{ ns.i }}.action="{{ sk.action }}"
+  softkey.{{ ns.i }}.enable="1"
+  softkey.{{ ns.i }}.use.idle="0"
+  softkey.{{ ns.i }}.use.active="0"
+  softkey.{{ ns.i }}.use.dialtone="1"
+  softkey.{{ ns.i }}.use.hold="0"
+  softkey.{{ ns.i }}.use.alerting="0"
+  softkey.{{ ns.i }}.use.proceeding="0"
+{% set ns.i = ns.i + 1 %}
+{% endfor %}
+{% for sk in sk_incall %}
+  softkey.{{ ns.i }}.label="{{ sk.label }}"
+  softkey.{{ ns.i }}.action="{{ sk.action }}"
+  softkey.{{ ns.i }}.enable="1"
+  softkey.{{ ns.i }}.use.idle="0"
+  softkey.{{ ns.i }}.use.active="1"
+  softkey.{{ ns.i }}.use.dialtone="0"
+  softkey.{{ ns.i }}.use.hold="1"
+  softkey.{{ ns.i }}.use.alerting="0"
+  softkey.{{ ns.i }}.use.proceeding="1"
+{% set ns.i = ns.i + 1 %}
+{% endfor %}
+/>
+{% endif %}

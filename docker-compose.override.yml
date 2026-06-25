@@ -1,0 +1,52 @@
+# =============================================================================
+# Development overrides — NOT for production
+# Enables hot reload, exposes debug ports, relaxes some security
+# =============================================================================
+
+services:
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: development
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/app
+      - ./data/firmware:/app/data/firmware
+      - ./data/backups:/app/data/backups
+    environment:
+      ENVIRONMENT: development
+      LOG_LEVEL: debug
+    ports:
+      - "8001:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    command: npm run dev -- --host 0.0.0.0 --port 5173
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5174:5173"
+    environment:
+      VITE_API_BASE_URL: ""
+
+  postgres:
+    ports:
+      - "5433:5432"
+
+  genieacs-cwmp:
+    ports:
+      - "7548:7547"
+
+  genieacs-nbi:
+    ports:
+      - "7558:7557"
+
+  genieacs-ui:
+    ports:
+      - "3001:3000"

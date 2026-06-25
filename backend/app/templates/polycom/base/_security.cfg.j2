@@ -1,0 +1,41 @@
+<!-- Security Configuration -->
+<security
+  sec.srtp.enable="{{ config.get('srtp_enable', '0') }}"
+  sec.srtp.offer="{{ config.get('srtp_offer', '0') }}"
+  sec.srtp.require="{{ config.get('srtp_require', '0') }}"
+  sec.srtp.offer.HMAC_SHA1_80="{{ config.get('srtp_hmac80', '1') }}"
+  sec.srtp.offer.HMAC_SHA1_32="{{ config.get('srtp_hmac32', '0') }}"
+  sec.srtp.answerWithNewKey="{{ config.get('srtp_new_key', '1') }}"
+{% if config.get('syslog_server') %}
+  device.logSink.syslog.serverName="{{ config.get('syslog_server') }}"
+  device.logSink.syslog.serverPort="{{ config.get('syslog_port', 514) }}"
+  device.logSink.syslog.transport="{{ config.get('syslog_transport', 'UDP') }}"
+{% endif %}
+  log.render.level="{{ config.get('log_level', '4') }}"
+  log.render.file.size="{{ config.get('log_file_size', '512') }}"
+  log.level.change.tr069="{{ config.get('log_tr069_level', '4') }}"
+/>
+<!-- Web server — HTTP must be on for TR-069 Connection Requests (summon) to work -->
+<httpd
+  httpd.cfg.enabled="{{ config.get('http_enabled', '1') }}"
+  httpd.cfg.port="{{ config.get('http_port', '80') }}"
+/>
+<!-- 802.1x port authentication (device.* namespace required) -->
+<device
+  device.net.dot1x.enabled="{{ config.get('dot1x_enabled', '0') }}"
+  device.net.dot1x.enabled.set="1"
+  device.net.dot1x.method="{{ config.get('dot1x_eap', 'EAP-NONE') }}"
+  device.net.dot1x.method.set="1"
+{% if config.get('dot1x_identity') %}
+  device.net.dot1x.identity="{{ config.get('dot1x_identity') }}"
+  device.net.dot1x.identity.set="1"
+{% endif %}
+{% if config.get('dot1x_password') %}
+  device.net.dot1x.password="{{ config.get('dot1x_password') }}"
+  device.net.dot1x.password.set="1"
+{% endif %}
+{% if config.get('admin_password') %}
+  device.auth.localAdminPassword="{{ config.get('admin_password') }}"
+  device.auth.localAdminPassword.set="1"
+{% endif %}
+/>

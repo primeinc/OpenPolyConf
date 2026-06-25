@@ -1,0 +1,8 @@
+{% extends "mac.cfg.j2" %}
+{% block model_specific %}
+<VVX410
+  device.set="1"
+  dialplan.digitmap="{{ config.get('dialplan', 'x.T') }}"
+  dialplan.digitmap.timeOut="{{ config.get('dialplan_timeout', 3) }}"
+/>
+{% endblock %}

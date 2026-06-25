@@ -1,0 +1,9 @@
+{% extends "mac.cfg.j2" %}
+{% block model_specific %}
+<VVX450
+  device.set="1"
+  bluetooth.radioOn="{{ config.get('bluetooth_enabled', '0') }}"
+  dialplan.digitmap="{{ config.get('dialplan', 'x.T') }}"
+  dialplan.digitmap.timeOut="{{ config.get('dialplan_timeout', 3) }}"
+/>
+{% endblock %}

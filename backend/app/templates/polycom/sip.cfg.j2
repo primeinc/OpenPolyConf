@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  OpenPolyConf SIP Config — Tenant: {{ tenant.slug }}
+  Global SIP transport and codec settings shared by all phones.
+  Per-phone SIP registration credentials are in $PN.cfg.
+-->
+{%- set transport_map = {'UDP': 'UDPOnly', 'TCP': 'TCPOnly', 'TLS': 'TLS', 'UDPONLY': 'UDPOnly', 'TCPONLY': 'TCPOnly'} %}
+{%- set sip_transport = transport_map.get((tenant.default_transport or 'UDP') | upper, 'UDPOnly') %}
+{%- set outbound_proxy = config.get('outbound_proxy') or '' %}
+<APPLICATION>
+
+<SIP
+  voIpProt.server.1.transport="{{ sip_transport }}"
+  voIpProt.server.2.transport="{{ sip_transport }}"
+  voIpProt.server.1.failOver.failBack.timeout="{{ config.get('failover_timeout', 120) }}"
+  voIpProt.server.2.failOver.failBack.timeout="{{ config.get('failover_timeout', 120) }}"
+  voIpProt.server.1.failOver.reRegisterOn="{{ config.get('failover_reregister', '1') }}"
+  voIpProt.server.2.failOver.reRegisterOn="{{ config.get('failover_reregister', '1') }}"
+  voIpProt.server.2.register="0"
+{%- if outbound_proxy %}
+  voIpProt.SIP.outboundProxy.address="{{ outbound_proxy }}"
+  voIpProt.SIP.outboundProxy.port="{{ config.get('outbound_proxy_port', 5060) }}"
+  voIpProt.SIP.outboundProxy.transport="{{ sip_transport }}"
+{%- endif %}
+  voIpProt.SIP.specialEvent.checkSync.alwaysReboot="1"
+  voIpProt.SIP.useRFC2543hold="{{ config.get('rfc2543_hold', '1') }}"
+  voIpProt.SIP.alertInfo.2.class="autoAnswer"
+  voIpProt.SIP.alertInfo.2.value="answer"
+  voIpProt.SIP.requestValidation.1.method="source"
+  voIpProt.SIP.requestValidation.1.request="INVITE"
+  call.callsPerLineKey="{{ config.get('calls_per_line_key', '4') }}"
+/>
+
+<voice
+  voice.codecPref.G711_Mu="{{ config.get('codec_g711u', 1) }}"
+  voice.codecPref.G711_A="{{ config.get('codec_g711a', 2) }}"
+  voice.codecPref.G722="{{ config.get('codec_g722', 0) }}"
+  voice.codecPref.G7221.32kbps="{{ config.get('codec_g7221_32', 0) }}"
+  voice.codecPref.G7221_C.48kbps="{{ config.get('codec_g7221c_48', 0) }}"
+  voice.codecPref.G729_AB="{{ config.get('codec_g729', 0) }}"
+  voice.codecPref.Siren14.48kbps="{{ config.get('codec_siren14', 0) }}"
+  voice.codecPref.Siren22.64kbps="{{ config.get('codec_siren22', 0) }}"
+  voice.volume.persist.handset="1"
+  voice.volume.persist.headset="1"
+/>
+
+</APPLICATION>
