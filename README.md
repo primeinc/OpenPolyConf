@@ -17,8 +17,16 @@ Docker Compose stack.
 
 ---
 
-<!-- Screenshots go here -->
-<!-- ![Dashboard](docs/screenshots/dashboard.png) -->
+| | |
+|---|---|
+| ![Dashboard](docs/image/opc-frontpage.png) | ![Edit Phone](docs/image/opc-editphone.png) |
+| *Dashboard* | *Phone Editor* |
+| ![BLF Editor](docs/image/opc-blfedit.png) | ![Templates](docs/image/opc-templates.png) |
+| *BLF & Soft Key Editor* | *Templates* |
+| ![Firmware](docs/image/opc-fw-mainpage.png) | ![Firmware Upload](docs/image/opc-fw-upload-progress.png) |
+| *Firmware Management* | *Firmware Upload* |
+| ![Setup Guide](docs/image/opc-setupguide.png) | ![Tenants](docs/image/opc-tenets-page.png) |
+| *Setup Guide* | *Tenant Management* |
 
 ---
 
