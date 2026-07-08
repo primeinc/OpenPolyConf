@@ -4,11 +4,11 @@ import uuid
 from typing import Optional, List, TYPE_CHECKING
 
 from sqlalchemy import String, Boolean, Text, ForeignKey, UniqueConstraint
-from sqlalchemy.dialects.postgresql import UUID, JSONB, ARRAY
-from sqlalchemy import String as SAString
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.db.types import PortableJSONB, PortableStringArray
 
 if TYPE_CHECKING:
     from app.models.tenant import Tenant
@@ -38,7 +38,7 @@ class Template(Base, TimestampMixin):
     )
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     model_filter: Mapped[Optional[List[str]]] = mapped_column(
-        ARRAY(SAString),
+        PortableStringArray,
         nullable=True,
         comment="List of VVX model strings this template applies to. Empty/NULL = all models.",
     )
@@ -56,7 +56,7 @@ class Template(Base, TimestampMixin):
         index=True,
     )
     config_data: Mapped[dict] = mapped_column(
-        JSONB,
+        PortableJSONB,
         nullable=False,
         default=dict,
         comment="Structured phone configuration overrides stored as JSONB",

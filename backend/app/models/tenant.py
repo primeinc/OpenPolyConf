@@ -5,10 +5,11 @@ from datetime import datetime
 from typing import Optional, List, TYPE_CHECKING
 
 from sqlalchemy import String, Boolean, Integer, DateTime, Text, ForeignKey, func
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.db.types import PortableJSONB
 
 if TYPE_CHECKING:
     from app.models.user import User
@@ -48,16 +49,24 @@ class Tenant(Base, TimestampMixin):
 
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
-    # Firmware package assigned to all phones in this tenant
+    # Firmware package assigned to all phones in this tenant.
+    # use_alter breaks the tenants -> firmware_packages -> users -> tenants
+    # FK cycle so metadata create_all/drop_all can sort the tables; the name
+    # matches the PostgreSQL auto-generated constraint from migration 0004.
     firmware_package_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("firmware_packages.id", ondelete="SET NULL"),
+        ForeignKey(
+            "firmware_packages.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="tenants_firmware_package_id_fkey",
+        ),
         nullable=True,
         index=True,
     )
 
     # Arbitrary per-tenant configuration stored as JSONB
-    settings: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    settings: Mapped[dict] = mapped_column(PortableJSONB, nullable=False, default=dict)
 
     # ---------------------------------------------------------------------------
     # Relationships
