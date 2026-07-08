@@ -3,7 +3,6 @@ Shared pytest fixtures for all tests.
 Uses a real PostgreSQL test database (requires TEST_DATABASE_URL env var,
 falls back to SQLite for unit tests).
 """
-import asyncio
 import os
 import uuid
 from typing import AsyncGenerator
@@ -20,14 +19,7 @@ TEST_DATABASE_URL = os.getenv(
 )
 
 
-@pytest.fixture(scope="session")
-def event_loop():
-    loop = asyncio.new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest_asyncio.fixture(scope="session")
+@pytest_asyncio.fixture
 async def engine():
     from app.db.base import Base
     import app.models  # noqa: F401
@@ -54,15 +46,15 @@ async def db(engine) -> AsyncGenerator[AsyncSession, None]:
 
 
 @pytest_asyncio.fixture
-async def client(engine) -> AsyncGenerator[AsyncClient, None]:
+async def client(db) -> AsyncGenerator[AsyncClient, None]:
     from app.main import app
     from app.db.session import get_db
 
-    session_factory = async_sessionmaker(engine, expire_on_commit=False)
-
+    # Reuse the test's own session: fixture data is flushed but uncommitted,
+    # and a second session's teardown rollback on the shared SQLite StaticPool
+    # connection would wipe it between requests.
     async def override_get_db():
-        async with session_factory() as session:
-            yield session
+        yield db
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -96,7 +88,7 @@ async def global_admin(db: AsyncSession):
         id=uuid.uuid4(),
         email="admin@test.com",
         hashed_password=get_password_hash("testpassword"),
-        role="GlobalAdmin",
+        role="GLOBAL_ADMIN",
         tenant_id=None,
         is_active=True,
     )
@@ -113,7 +105,7 @@ async def tenant_admin(db: AsyncSession, test_tenant):
         id=uuid.uuid4(),
         email="tadmin@test.com",
         hashed_password=get_password_hash("testpassword"),
-        role="TenantAdmin",
+        role="TENANT_ADMIN",
         tenant_id=test_tenant.id,
         is_active=True,
     )
