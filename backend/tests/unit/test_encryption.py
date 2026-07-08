@@ -35,7 +35,7 @@ def test_decrypt_wrong_key_raises():
         other_fernet.decrypt(encrypted.encode())
 
 
-def test_empty_password_works():
-    from app.core.encryption import encrypt_sip_password, decrypt_sip_password
-    encrypted = encrypt_sip_password("")
-    assert decrypt_sip_password(encrypted) == ""
+def test_empty_password_rejected():
+    from app.core.encryption import encrypt_sip_password
+    with pytest.raises(ValueError):
+        encrypt_sip_password("")

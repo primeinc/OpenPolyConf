@@ -5,10 +5,11 @@ from datetime import datetime
 from typing import Optional, TYPE_CHECKING
 
 from sqlalchemy import String, DateTime, ForeignKey, Index, func
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.types import PortableJSONB
 
 if TYPE_CHECKING:
     from app.models.tenant import Tenant
@@ -73,7 +74,7 @@ class AuditLog(Base):
         comment="UUID of the affected resource",
     )
     details: Mapped[Optional[dict]] = mapped_column(
-        JSONB,
+        PortableJSONB,
         nullable=True,
         comment="Before/after state for mutations, or extra context for actions",
     )

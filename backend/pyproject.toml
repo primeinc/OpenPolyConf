@@ -6,7 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "openpolyconf"
 version = "1.0.0"
 description = "Multi-tenant Polycom VVX provisioning platform"
-requires-python = ">=3.12"
+# asyncpg 0.29.x has no CPython 3.13 support — pinned below 3.13 until it is bumped
+requires-python = ">=3.12,<3.13"
 dependencies = [
     # Web framework
     "fastapi==0.115.0",
@@ -19,7 +20,7 @@ dependencies = [
     # Settings
     "pydantic-settings==2.5.2",
     # Auth & security
-    "python-jose[cryptography]==3.3.0",
+    "python-jose[cryptography]==3.5.0",
     "passlib[bcrypt]==1.7.4",
     "cryptography==43.0.1",
     "slowapi==0.1.9",
@@ -51,7 +52,9 @@ dev = [
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+filterwarnings = ["error"]
 
 [tool.setuptools.packages.find]
 where = ["."]

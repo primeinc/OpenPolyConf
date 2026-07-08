@@ -145,7 +145,7 @@ class TestAuthEndpoints:
         assert resp.status_code == 200
         data = resp.json()
         assert data["email"] == "admin@test.com"
-        assert data["role"] == "GlobalAdmin"
+        assert data["role"] == "GLOBAL_ADMIN"
 
 
 class TestTenantEndpoints:

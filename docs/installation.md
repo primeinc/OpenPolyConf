@@ -2,7 +2,10 @@
 
 ## Requirements
 
-- **Docker** 24+ with the Compose plugin (`docker compose version`)
+- **Docker** 24+ with the Compose plugin (`docker compose version`), **or**
+  **Podman** 5+ with a compose provider (`podman compose version` must work —
+  install docker-compose or podman-compose). The Makefile auto-detects the
+  engine; override with `make CONTAINER_ENGINE=podman <target>`.
 - **Linux** — Ubuntu 22.04 LTS or Debian 12 recommended
 - Ports **80**, **443**, and **7547** open in your firewall
 - A domain or static IP that your phones can reach

@@ -61,7 +61,9 @@ Tested on **Polycom UC Software 5.9.x**.
 
 ## Quick Start
 
-**Requirements:** Docker 24+ and Docker Compose v2 (Linux recommended).
+**Requirements:** Docker 24+ with Compose v2, **or** Podman 5+ with a compose
+provider (docker-compose or podman-compose). The Makefile auto-detects the
+engine; override with `make CONTAINER_ENGINE=podman <target>`. Linux recommended.
 
 ```bash
 git clone https://github.com/yourusername/openpolyconf.git

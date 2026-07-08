@@ -14,10 +14,11 @@ from sqlalchemy import (
     Index,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.types import PortableJSONB
 
 if TYPE_CHECKING:
     from app.models.phone import Phone
@@ -75,7 +76,7 @@ class ConfigRevision(Base):
         comment="Full rendered XML configuration sent to the phone",
     )
     config_snapshot: Mapped[Optional[dict]] = mapped_column(
-        JSONB,
+        PortableJSONB,
         nullable=True,
         comment="Optional JSON snapshot of the source config data at provision time",
     )

@@ -14,10 +14,11 @@ from sqlalchemy import (
     Index,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.db.types import PortableJSONB
 
 if TYPE_CHECKING:
     from app.models.tenant import Tenant
@@ -131,7 +132,7 @@ class Phone(Base, TimestampMixin):
     )
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     config_overrides: Mapped[Optional[dict]] = mapped_column(
-        JSONB, nullable=True, default=None,
+        PortableJSONB, nullable=True, default=None,
         comment="Per-phone config key overrides — merged over template config at provision time"
     )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

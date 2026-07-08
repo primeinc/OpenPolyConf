@@ -12,10 +12,19 @@ fi
 
 set -a; source "$ROOT_DIR/.env"; set +a
 
+# Container engine — docker when available, podman otherwise (override with CONTAINER_ENGINE)
+if [ -z "${CONTAINER_ENGINE:-}" ]; then
+    if command -v docker >/dev/null 2>&1; then
+        CONTAINER_ENGINE=docker
+    else
+        CONTAINER_ENGINE=podman
+    fi
+fi
+
 echo "Starting backup at $(date)..."
 cd "$ROOT_DIR"
 
-TOKEN=$(docker compose exec -T backend python -c "
+TOKEN=$($CONTAINER_ENGINE compose exec -T backend python -c "
 from app.core.security import create_access_token, generate_jti
 print(create_access_token({'sub':'system','role':'GlobalAdmin','tenant_id':None,'jti':generate_jti()}))
 " 2>/dev/null)
