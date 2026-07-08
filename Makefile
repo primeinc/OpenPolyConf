@@ -5,8 +5,13 @@
 .PHONY: help install up dev down build logs migrate seed init-genieacs init backup restore \
         shell-backend shell-postgres test certbot clean erase setup _require-env
 
-COMPOSE        = docker compose -f docker-compose.yml
-COMPOSE_DEV    = docker compose
+# Container engine — docker when available, podman otherwise.
+# Override explicitly: make CONTAINER_ENGINE=podman <target>
+# `podman compose` delegates to an external compose provider
+# (docker-compose or podman-compose); see podman-compose(1).
+CONTAINER_ENGINE ?= $(if $(shell command -v docker),docker,podman)
+COMPOSE        = $(CONTAINER_ENGINE) compose -f docker-compose.yml
+COMPOSE_DEV    = $(CONTAINER_ENGINE) compose
 BACKEND_SVC    = backend
 BACKUP_DIR     = ./data/backups
 ENV_FILE       = .env
@@ -131,7 +136,7 @@ init-genieacs:
 	@until $(COMPOSE) exec -T genieacs-nbi wget -qO- http://localhost:7557/devices?limit=1 > /dev/null 2>&1; do sleep 2; done
 	@echo "==> Seeding GenieACS provisions + admin user..."
 	@$(COMPOSE) exec -T backend python /tmp/seed_genieacs.py 2>/dev/null || \
-		(docker cp scripts/seed_genieacs.py $$($(COMPOSE) ps -q backend):/tmp/seed_genieacs.py && \
+		($(CONTAINER_ENGINE) cp scripts/seed_genieacs.py $$($(COMPOSE) ps -q backend):/tmp/seed_genieacs.py && \
 		 $(COMPOSE) exec -T backend python /tmp/seed_genieacs.py)
 	@$(COMPOSE) restart genieacs-cwmp
 	@echo "==> Setting GenieACS UI JWT secret..."
@@ -189,7 +194,7 @@ test:
 
 certbot:
 	@echo "Obtaining Let's Encrypt certificate for domain $$DOMAIN..."
-	docker run --rm \
+	$(CONTAINER_ENGINE) run --rm \
 		-v ./nginx/ssl:/etc/letsencrypt \
 		-v ./data/certbot/www:/var/www/certbot \
 		certbot/certbot certonly \
@@ -215,7 +220,7 @@ shell-postgres:
 
 clean:
 	$(COMPOSE) down --remove-orphans
-	docker image prune -f
+	$(CONTAINER_ENGINE) image prune -f
 
 erase:
 	@echo ""
@@ -229,9 +234,9 @@ erase:
 	if [ "$$confirm" != "yes" ]; then echo "Aborted."; exit 0; fi; \
 	echo ""; \
 	echo "Stopping containers..."; \
-	docker compose down --remove-orphans 2>/dev/null || true; \
+	$(COMPOSE_DEV) down --remove-orphans 2>/dev/null || true; \
 	echo "Removing project images..."; \
-	docker rmi openpolyconf-backend openpolyconf-frontend openpolyconf_frontend_dev 2>/dev/null || true; \
+	$(CONTAINER_ENGINE) rmi openpolyconf-backend openpolyconf-frontend openpolyconf_frontend_dev 2>/dev/null || true; \
 	echo "Removing data directories..."; \
 	rm -rf data/; \
 	echo "Removing .env..."; \

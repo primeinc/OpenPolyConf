@@ -22,6 +22,15 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 
+# Container engine — docker when available, podman otherwise (override with CONTAINER_ENGINE)
+if [ -z "${CONTAINER_ENGINE:-}" ]; then
+    if command -v docker >/dev/null 2>&1; then
+        CONTAINER_ENGINE=docker
+    else
+        CONTAINER_ENGINE=podman
+    fi
+fi
+
 cd "$ROOT_DIR"
-docker compose exec -T backend python -m app.services.backup restore "$ARCHIVE"
+$CONTAINER_ENGINE compose exec -T backend python -m app.services.backup restore "$ARCHIVE"
 echo "Restore complete at $(date)."
